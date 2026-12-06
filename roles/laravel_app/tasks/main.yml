@@ -12,6 +12,10 @@
     group: nginx
     mode: "0755"
 
+- name: Mark Laravel root as a safe Git directory
+  ansible.builtin.command: git config --global --add safe.directory {{ laravel_root }}
+  changed_when: false
+
 - name: Clone laravel11
   ansible.builtin.git:
     repo: "{{ lara_git_repo }}"
