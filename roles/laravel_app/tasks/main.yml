@@ -48,15 +48,46 @@
     and 'is already present' not in (composer_predis.stdout | default(''))
 
 # public/build/manifest.json は Git に含まれない。@vite が参照するのでデプロイ時に作る。
-- name: Add NodeSource repository for Node.js 20
-  ansible.builtin.shell: curl -fsSL https://rpm.nodesource.com/setup_20.x | bash -
-  args:
-    creates: /usr/bin/node
+# Amazon Linux 2 は glibc 2.26。NodeSource の Node.js 20 RPM は glibc 2.28 が必要なので使わない。
+- name: Remove NodeSource repository from the failed RPM install
+  ansible.builtin.file:
+    path: "{{ item }}"
+    state: absent
+  loop:
+    - /etc/yum.repos.d/nodesource-nodejs.repo
+    - /etc/yum.repos.d/nodesource-el7.repo
+    - /etc/yum.repos.d/nodesource.repo
 
-- name: Install Node.js
+- name: Install xz for the Node.js archive
   ansible.builtin.yum:
-    name: nodejs
+    name: xz
     state: present
+
+- name: Download Node.js 20 built for glibc 2.17
+  ansible.builtin.get_url:
+    url: https://unofficial-builds.nodejs.org/download/release/v20.19.5/node-v20.19.5-linux-x64-glibc-217.tar.xz
+    dest: /tmp/node-v20.19.5-linux-x64-glibc-217.tar.xz
+    mode: "0644"
+
+- name: Install Node.js under /usr/local
+  ansible.builtin.unarchive:
+    src: /tmp/node-v20.19.5-linux-x64-glibc-217.tar.xz
+    dest: /usr/local
+    remote_src: true
+    creates: /usr/local/bin/node
+    extra_opts:
+      - --strip-components=1
+
+- name: Expose Node.js on the default PATH
+  ansible.builtin.file:
+    src: "/usr/local/bin/{{ item }}"
+    dest: "/usr/bin/{{ item }}"
+    state: link
+    force: true
+  loop:
+    - node
+    - npm
+    - npx
 
 - name: Install frontend dependencies
   ansible.builtin.command: npm ci
