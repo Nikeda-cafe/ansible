@@ -22,6 +22,7 @@
     dest: "{{ laravel_root }}"
     version: "{{ lara_git_version }}"
     update: true
+    force: true
 
 - name: Install Composer dependencies
   ansible.builtin.command: >
