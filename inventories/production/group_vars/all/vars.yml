@@ -1,4 +1,7 @@
 ---
+# Amazon Linux 2 は既定が Python 2.7 のため、モジュール実行は 3 に固定する。
+ansible_python_interpreter: /usr/bin/python3
+
 # アプリ・DB の両プレイブックから参照する共通値。
 # 秘密情報は同ディレクトリの vault.yml（vault.yml.example から作成して ansible-vault encrypt）。
 # vault と並べるため all/ 配下に置く（group_vars/all.yml と all/ の併用は環境によっては all.yml が読まれない）。

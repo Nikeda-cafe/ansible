@@ -39,13 +39,16 @@
   no_log: true
 
 - name: Set MariaDB root password on first run
-  community.mysql.mysql_user:
-    name: root
-    host: localhost
-    password: "{{ vault_db_root_password }}"
-    login_unix_socket: /var/lib/mysql/mysql.sock
-    check_implicit_admin: true
-    state: present
+  ansible.builtin.command:
+    argv:
+      - mysql
+      - --protocol=socket
+      - -u
+      - root
+      - -e
+      - >-
+        ALTER USER 'root'@'localhost' IDENTIFIED BY '{{ vault_db_root_password | replace("'", "''") }}';
+        FLUSH PRIVILEGES;
   when: mariadb_root_nopass.rc == 0
   no_log: true
 
