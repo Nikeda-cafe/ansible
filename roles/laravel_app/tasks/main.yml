@@ -30,6 +30,18 @@
   register: composer_install
   changed_when: "'Nothing to install, update or remove' not in composer_install.stdout"
 
+- name: Require predis (Amazon Linux 2 extras has no php-pecl-redis package)
+  ansible.builtin.command: composer require predis/predis:^2.2 --no-interaction
+  args:
+    chdir: "{{ laravel_root }}"
+  environment:
+    COMPOSER_ALLOW_SUPERUSER: "1"
+  register: composer_predis
+  changed_when: >-
+    composer_predis.rc == 0
+    and 'Nothing to modify' not in (composer_predis.stdout | default(''))
+    and 'is already present' not in (composer_predis.stdout | default(''))
+
 - name: Check for an existing .env
   ansible.builtin.stat:
     path: "{{ laravel_root }}/.env"
