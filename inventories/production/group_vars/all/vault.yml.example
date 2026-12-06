@@ -1,0 +1,10 @@
+---
+# コピーして暗号化してから使う:
+#   cp inventories/production/group_vars/all/vault.yml.example inventories/production/group_vars/all/vault.yml
+#   ansible-vault encrypt inventories/production/group_vars/all/vault.yml
+#
+# vault.yml は group_vars/all/ 配下にあるため全ホストに読み込まれる。
+# この example ファイル自体は Ansible から自動読み込みされない。
+
+vault_db_root_password: change-me-root
+vault_db_app_password: change-me-app

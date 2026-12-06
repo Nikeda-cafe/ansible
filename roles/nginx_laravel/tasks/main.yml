@@ -1,0 +1,7 @@
+---
+- name: Install nginx
+  ansible.builtin.import_tasks: install.yml
+
+- name: Configure nginx for Laravel
+  ansible.builtin.import_tasks: config.yml
+  when: nginx_deploy_config | bool

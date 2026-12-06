@@ -1,0 +1,102 @@
+---
+- name: Install git
+  ansible.builtin.yum:
+    name: git
+    state: present
+
+- name: Ensure Laravel root exists
+  ansible.builtin.file:
+    path: "{{ laravel_root }}"
+    state: directory
+    owner: root
+    group: nginx
+    mode: "0755"
+
+- name: Clone laravel11
+  ansible.builtin.git:
+    repo: "{{ lara_git_repo }}"
+    dest: "{{ laravel_root }}"
+    version: "{{ lara_git_version }}"
+    update: true
+
+- name: Install Composer dependencies
+  ansible.builtin.command: >
+    composer install --no-interaction --prefer-dist --optimize-autoloader
+    {{ '--no-dev' if (laravel_composer_no_dev | bool) else '' }}
+  args:
+    chdir: "{{ laravel_root }}"
+  environment:
+    COMPOSER_ALLOW_SUPERUSER: "1"
+  register: composer_install
+  changed_when: "'Nothing to install, update or remove' not in composer_install.stdout"
+
+- name: Check for an existing .env
+  ansible.builtin.stat:
+    path: "{{ laravel_root }}/.env"
+  register: laravel_env_file
+
+- name: Read existing APP_KEY
+  ansible.builtin.shell: awk -F= '/^APP_KEY=/{print substr($0, index($0, "=")+1)}' .env
+  args:
+    chdir: "{{ laravel_root }}"
+  register: laravel_existing_app_key
+  changed_when: false
+  when: laravel_env_file.stat.exists
+
+- name: Write .env
+  ansible.builtin.template:
+    src: env.j2
+    dest: "{{ laravel_root }}/.env"
+    owner: nginx
+    group: nginx
+    mode: "0640"
+  vars:
+    laravel_app_key: "{{ laravel_existing_app_key.stdout | default('') }}"
+
+- name: Check whether APP_KEY is set
+  ansible.builtin.command: grep -E '^APP_KEY=.+' .env
+  args:
+    chdir: "{{ laravel_root }}"
+  register: laravel_app_key_line
+  changed_when: false
+  failed_when: false
+
+- name: Generate APP_KEY
+  ansible.builtin.command: php artisan key:generate --force
+  args:
+    chdir: "{{ laravel_root }}"
+  when: laravel_app_key_line.rc != 0
+
+- name: Own the application tree
+  ansible.builtin.file:
+    path: "{{ laravel_root }}"
+    owner: nginx
+    group: nginx
+    recurse: true
+
+- name: Make storage and bootstrap/cache writable
+  ansible.builtin.file:
+    path: "{{ laravel_root }}/{{ item }}"
+    state: directory
+    owner: nginx
+    group: nginx
+    mode: "0775"
+    recurse: true
+  loop:
+    - storage
+    - bootstrap/cache
+
+- name: Run database migrations
+  ansible.builtin.command: php artisan migrate --force
+  args:
+    chdir: "{{ laravel_root }}"
+  when: laravel_run_migrations | bool
+  register: laravel_migrate
+  changed_when: "'Nothing to migrate' not in laravel_migrate.stdout"
+
+- name: Seed the database
+  ansible.builtin.command: php artisan db:seed --force
+  args:
+    chdir: "{{ laravel_root }}"
+  when: laravel_run_seed | bool
+  changed_when: true

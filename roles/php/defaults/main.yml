@@ -1,0 +1,13 @@
+---
+php_packages:
+  - php
+  - php-cli
+  - php-fpm
+  - php-mysqlnd
+  - php-mbstring
+  - php-xml
+  - php-bcmath
+  - php-opcache
+  - php-process
+  - php-pecl-redis5
+  - php-gd

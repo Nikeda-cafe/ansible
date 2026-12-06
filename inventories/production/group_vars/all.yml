@@ -1,0 +1,24 @@
+---
+# アプリ・DB の両プレイブックから参照する共通値。
+# 秘密情報は group_vars/all/vault.yml（vault.yml.example から作成して ansible-vault encrypt）。
+
+lara_git_repo: https://github.com/Nikeda-cafe/laravel11.git
+lara_git_version: main
+
+laravel_root: /var/www/lara
+laravel_app_name: Laravel
+laravel_app_env: production
+laravel_app_debug: false
+laravel_app_url: "http://{{ hostvars[groups['app'][0]].ansible_host }}"
+laravel_composer_no_dev: true
+laravel_run_migrations: true
+laravel_run_seed: false
+
+mariadb_database: app
+mariadb_user: app
+mariadb_port: 3306
+# 待受は全インターフェース。3306 はセキュリティグループで app からのみ許可すること。
+mariadb_bind_address: 0.0.0.0
+mariadb_user_host: "%"
+
+db_host: "{{ hostvars[groups['db'][0]].ansible_host }}"

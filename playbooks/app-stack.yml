@@ -1,0 +1,15 @@
+---
+- name: Install nginx, PHP 8.2, and Redis
+  hosts: app
+  become: true
+
+  roles:
+    - redis
+    # nginx ユーザーを先に作り、その後 php-fpm を nginx ユーザーで起動する。
+    - role: nginx_laravel
+      vars:
+        nginx_deploy_config: false
+    - php
+    - role: nginx_laravel
+      vars:
+        nginx_deploy_config: true

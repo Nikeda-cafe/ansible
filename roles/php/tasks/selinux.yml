@@ -1,0 +1,6 @@
+---
+- name: Detect SELinux mode
+  ansible.builtin.command: getenforce
+  register: selinux_mode
+  changed_when: false
+  failed_when: false

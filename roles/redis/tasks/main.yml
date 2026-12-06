@@ -1,0 +1,11 @@
+---
+- name: Install Redis 6
+  ansible.builtin.command: amazon-linux-extras install -y redis6
+  args:
+    creates: /usr/bin/redis-server
+
+- name: Enable and start Redis
+  ansible.builtin.systemd:
+    name: redis
+    enabled: true
+    state: started

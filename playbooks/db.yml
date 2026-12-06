@@ -1,0 +1,21 @@
+---
+- name: Install MariaDB
+  hosts: db
+  become: true
+
+  pre_tasks:
+    - name: Require Vault passwords
+      ansible.builtin.assert:
+        that:
+          - vault_db_root_password is defined
+          - vault_db_root_password | length > 0
+          - vault_db_app_password is defined
+          - vault_db_app_password | length > 0
+          - vault_db_root_password != 'change-me-root'
+          - vault_db_app_password != 'change-me-app'
+        fail_msg: >-
+          inventories/production/group_vars/all/vault.yml を
+          vault.yml.example から作成し、パスワードを設定して ansible-vault encrypt してください。
+
+  roles:
+    - mariadb

@@ -1,0 +1,90 @@
+---
+- name: Enable MariaDB 10.5 extras topic
+  ansible.builtin.command: amazon-linux-extras enable mariadb10.5
+  changed_when: false
+
+- name: Install MariaDB server
+  ansible.builtin.yum:
+    name:
+      - mariadb-server
+      - python3
+      - python3-pip
+    state: present
+
+- name: Install PyMySQL for Ansible MySQL modules
+  ansible.builtin.pip:
+    name: PyMySQL
+    executable: pip3
+
+- name: Deploy MariaDB override config
+  ansible.builtin.template:
+    src: 99-ansible.cnf.j2
+    dest: /etc/my.cnf.d/99-ansible.cnf
+    owner: root
+    group: root
+    mode: "0644"
+  notify: restart mariadb
+
+- name: Enable and start MariaDB
+  ansible.builtin.systemd:
+    name: mariadb
+    enabled: true
+    state: started
+
+- name: Check whether root can log in without a password
+  ansible.builtin.command: mysql --protocol=socket -u root -e "SELECT 1"
+  register: mariadb_root_nopass
+  changed_when: false
+  failed_when: false
+  no_log: true
+
+- name: Set MariaDB root password on first run
+  community.mysql.mysql_user:
+    name: root
+    host: localhost
+    password: "{{ vault_db_root_password }}"
+    login_unix_socket: /var/lib/mysql/mysql.sock
+    login_user: root
+    login_password: ""
+    state: present
+  when: mariadb_root_nopass.rc == 0
+  no_log: true
+
+- name: Create application database
+  community.mysql.mysql_db:
+    name: "{{ mariadb_database }}"
+    encoding: utf8mb4
+    collation: utf8mb4_unicode_ci
+    state: present
+    login_unix_socket: /var/lib/mysql/mysql.sock
+    login_user: root
+    login_password: "{{ vault_db_root_password }}"
+
+- name: Create application user
+  community.mysql.mysql_user:
+    name: "{{ mariadb_user }}"
+    password: "{{ vault_db_app_password }}"
+    priv: "{{ mariadb_database }}.*:ALL"
+    host: "{{ mariadb_user_host }}"
+    state: present
+    login_unix_socket: /var/lib/mysql/mysql.sock
+    login_user: root
+    login_password: "{{ vault_db_root_password }}"
+  no_log: true
+
+- name: Remove anonymous MariaDB users
+  community.mysql.mysql_user:
+    name: ""
+    host_all: true
+    state: absent
+    login_unix_socket: /var/lib/mysql/mysql.sock
+    login_user: root
+    login_password: "{{ vault_db_root_password }}"
+
+- name: Remove MariaDB test database
+  community.mysql.mysql_db:
+    name: test
+    state: absent
+    login_unix_socket: /var/lib/mysql/mysql.sock
+    login_user: root
+    login_password: "{{ vault_db_root_password }}"
