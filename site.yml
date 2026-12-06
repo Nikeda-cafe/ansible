@@ -1,0 +1,6 @@
+---
+# 本番構築の入口（DB → アプリ基盤 → Laravel デプロイの順）。
+# 詳細は README.md と docs/ansible-for-beginners.md を参照。
+- import_playbook: playbooks/db.yml
+- import_playbook: playbooks/app-stack.yml
+- import_playbook: playbooks/laravel-deploy.yml

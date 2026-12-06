@@ -2,7 +2,9 @@
 
 Amazon Linux 2 の 3 台構成（Ansible マスター / アプリ / MariaDB）向けです。アプリは [laravel11](https://github.com/Nikeda-cafe/laravel11.git) の `main` を clone します。
 
-設計の背景は [docs/laravel-ec2-ansible-plan.md](docs/laravel-ec2-ansible-plan.md) を参照してください。既存の `install-nginx.yml` は静的ページ用の初期サンプルで、アプリ配信は `playbooks/site.yml` を使います。
+**Ansible が初めての方** → [docs/ansible-for-beginners.md](docs/ansible-for-beginners.md) から読むと、このリポジトリの地図がつかめます。
+
+設計の背景は [docs/laravel-ec2-ansible-plan.md](docs/laravel-ec2-ansible-plan.md) を参照してください。静的ページだけの練習用は [playbooks/install-nginx-sample.yml](playbooks/install-nginx-sample.yml) です。
 
 ## アーキテクチャ
 
@@ -31,53 +33,60 @@ Ansible はマスター上だけで動き、SSH で app と db に処理を送�
 3. Laravel は DB 接続先に db のプライベート IP（`db_host`）を使う。セッションとキューは MariaDB、キャッシュは app 上の Redis（`127.0.0.1:6379`）。
 4. MariaDB は全インターフェースで 3306 を待ち受ける。到達範囲はセキュリティグループで app からのみに絞る。
 
-`playbooks/site.yml` は次の順でプレイブックを読みます。DB を先に作り、ランタイムを入れてからアプリを配置します。
+## 実行（本番一式）
 
-1. `db.yml` — ロール `mariadb`
-2. `app-stack.yml` — ロール `redis`、`nginx_laravel`（パッケージのみ）、`php`、`nginx_laravel`（設定）
-3. `laravel-deploy.yml` — ロール `laravel_app`
+```bash
+ansible-galaxy collection install -r requirements.yml
+ansible -m ping all --ask-vault-pass
+ansible-playbook site.yml --ask-vault-pass
+```
 
-nginx を二回呼ぶのは、php-fpm を `nginx` ユーザーで動かすためです。先に nginx パッケージでユーザーを作り、PHP を入れたあとで Laravel 向けの server ブロックを置きます。
+`site.yml` はリポジトリ直下にあり、次の順で `playbooks/` を実行します。
+
+1. `db.yml` — ロール `mariadb`（**Vault 必須**）
+2. `app-stack.yml` — Redis → nginx（パッケージ）→ PHP → nginx（Laravel 設定）
+3. `laravel-deploy.yml` — ロール `laravel_app`（**Vault 必須**）
+
+`playbooks/site.yml` も同じ内容です（後方互換）。
 
 ## ディレクトリ構成
 
 ```text
 ansible/
-├── ansible.cfg                 # inventory と roles_path の既定値
+├── ansible.cfg                 # inventory、roles_path、SSH 鍵の既定
+├── site.yml                    # ★ 本番構築の入口
 ├── requirements.yml            # community.mysql
-├── install-nginx.yml           # 初期サンプル（静的 HTML）。site.yml とは別
+├── install-nginx.yml           # サンプルへのラッパー（後方互換）
 ├── README.md
 ├── docs/
+│   ├── ansible-for-beginners.md
 │   └── laravel-ec2-ansible-plan.md
 ├── inventories/production/
 │   ├── hosts.ini               # app1 / db1 の IP と ansible_user
-│   └── group_vars/
-│       ├── all/
-│       │   ├── vars.yml            # Git URL、Laravel のパス、DB 名、db_host
-│       │   └── vault.yml.example   # コピーして vault.yml にし、暗号化する
-│       ├── app.yml                 # app だけの上書き
-│       └── db.yml                  # db だけの上書き
+│   └── group_vars/all/
+│       ├── vars.yml            # 共通の非秘密変数（Git URL、パス、DB 名など）
+│       └── vault.yml.example   # → vault.yml にコピーして ansible-vault encrypt
 ├── playbooks/
-│   ├── site.yml                # 3 本を順に import
+│   ├── site.yml                # 後方互換（中身はルート site.yml と同じ）
 │   ├── db.yml
 │   ├── app-stack.yml
-│   └── laravel-deploy.yml
+│   ├── laravel-deploy.yml
+│   └── install-nginx-sample.yml
 └── roles/
-    ├── mariadb/                # インストール、bind-address、DB とユーザー
-    ├── redis/                  # redis6 のインストールと起動
-    ├── nginx_laravel/          # nginx.conf と conf.d/laravel.conf
-    ├── php/                    # extras PHP 8.2、www.conf、Composer
-    └── laravel_app/            # git clone、composer、.env、migrate
+    ├── mariadb/
+    ├── redis/
+    ├── nginx_laravel/          # tasks/install.yml と config.yml に分割
+    ├── php/
+    └── laravel_app/
 ```
 
-インベントリと変数の対応は次のとおりです。
+インベントリと変数:
 
 - `hosts.ini` のグループ名 `app` / `db` が、各プレイブックの `hosts:` と一致する。
-- `group_vars/all/vars.yml` は両方のグループに読まれる。`db_host` は db グループ先頭ホストの `ansible_host` になる。
-- `group_vars/all/vault.yml` も全ホストに読まれる。`vault.yml.example` は拡張子が `.yml` ではないので自動では読まれない。
-- 各ロールの `tasks/main.yml` が実処理、`templates/` が配置する設定ファイル、`handlers/` が再起動、`defaults/main.yml` があるロールはその既定値。
+- `group_vars/all/vars.yml` と暗号化した `vault.yml` は全ホストに読まれる。
+- グループ専用の上書きが必要なら `group_vars/app.yml` や `group_vars/db.yml` をそのとき作成すればよい。
 
-app 上の Laravel 配置先は `laravel_root`（既定 `/var/www/lara`）です。中身は Git の clone であり、この Ansible リポジトリにはアプリケーションコードは含まれません。
+app 上の Laravel 配置先は `laravel_root`（既定 `/var/www/lara`）。アプリコードは Git から取得し、この Ansible リポジトリには含めません。
 
 ## 事前準備
 
@@ -94,17 +103,9 @@ cp inventories/production/group_vars/all/vault.yml.example \
    inventories/production/group_vars/all/vault.yml
 # パスワードを書き換えてから暗号化
 ansible-vault encrypt inventories/production/group_vars/all/vault.yml
-ansible-galaxy collection install -r requirements.yml
 ```
 
-## 実行
-
-```bash
-ansible -m ping all
-ansible-playbook playbooks/site.yml --ask-vault-pass
-```
-
-部分実行:
+## 部分実行
 
 ```bash
 ansible-playbook playbooks/db.yml --ask-vault-pass
@@ -122,7 +123,7 @@ ansible-playbook playbooks/laravel-deploy.yml --ask-vault-pass
 | `redis` | app | Redis 6（127.0.0.1） |
 | `nginx_laravel` | app | nginx（document root は Laravel の `public`） |
 | `php` | app | amazon-linux-extras の PHP 8.2、php-fpm、Composer |
-| `laravel_app` | app | git clone、`composer install`、`.env`、`migrate` |
+| `laravel_app` | app | git clone、`composer install`、`npm run build`、`.env`、`migrate` |
 
 ## 再デプロイ
 

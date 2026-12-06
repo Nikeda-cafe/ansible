@@ -1,4 +1,6 @@
 ---
+# app グループに Laravel を git clone し、composer・.env・migrate を実行する。
+# Vault 必須: vault_db_app_password（.env の DB_PASSWORD）
 - name: Clone laravel11 and run artisan
   hosts: app
   become: true

@@ -1,7 +1,5 @@
 ---
-- name: Install nginx
-  ansible.builtin.import_tasks: install.yml
-
-- name: Configure nginx for Laravel
-  ansible.builtin.import_tasks: config.yml
-  when: nginx_deploy_config | bool
+# ロールをそのまま使うときは、インストールと設定をまとめて実行する。
+# playbooks/app-stack.yml では順序の都合で install / config を個別に import_role する。
+- ansible.builtin.import_tasks: install.yml
+- ansible.builtin.import_tasks: config.yml

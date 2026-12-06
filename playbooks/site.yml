@@ -1,4 +1,5 @@
 ---
+# 後方互換用。新規はリポジトリ直下の site.yml を使ってください。
 - import_playbook: db.yml
 - import_playbook: app-stack.yml
 - import_playbook: laravel-deploy.yml

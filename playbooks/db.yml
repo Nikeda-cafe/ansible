@@ -1,4 +1,6 @@
 ---
+# db グループ（hosts.ini の [db]）に MariaDB を入れ、DB・ユーザーを作る。
+# Vault 必須: vault_db_root_password / vault_db_app_password
 - name: Install MariaDB
   hosts: db
   become: true

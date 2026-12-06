@@ -47,6 +47,27 @@
     and 'Nothing to modify' not in (composer_predis.stdout | default(''))
     and 'is already present' not in (composer_predis.stdout | default(''))
 
+# public/build/manifest.json は Git に含まれない。@vite が参照するのでデプロイ時に作る。
+- name: Add NodeSource repository for Node.js 20
+  ansible.builtin.shell: curl -fsSL https://rpm.nodesource.com/setup_20.x | bash -
+  args:
+    creates: /usr/bin/node
+
+- name: Install Node.js
+  ansible.builtin.yum:
+    name: nodejs
+    state: present
+
+- name: Install frontend dependencies
+  ansible.builtin.command: npm ci
+  args:
+    chdir: "{{ laravel_root }}"
+
+- name: Build Vite assets
+  ansible.builtin.command: npm run build
+  args:
+    chdir: "{{ laravel_root }}"
+
 - name: Check for an existing .env
   ansible.builtin.stat:
     path: "{{ laravel_root }}/.env"
