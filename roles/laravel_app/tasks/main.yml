@@ -21,7 +21,7 @@
 
 - name: Install Composer dependencies
   ansible.builtin.command: >
-    composer install --no-interaction --prefer-dist --optimize-autoloader
+    {{ composer_bin }} install --no-interaction --prefer-dist --optimize-autoloader
     {{ '--no-dev' if (laravel_composer_no_dev | bool) else '' }}
   args:
     chdir: "{{ laravel_root }}"
@@ -31,7 +31,7 @@
   changed_when: "'Nothing to install, update or remove' not in composer_install.stdout"
 
 - name: Require predis (Amazon Linux 2 extras has no php-pecl-redis package)
-  ansible.builtin.command: composer require predis/predis:^2.2 --no-interaction
+  ansible.builtin.command: "{{ composer_bin }} require predis/predis:^2.2 --no-interaction"
   args:
     chdir: "{{ laravel_root }}"
   environment:

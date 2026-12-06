@@ -9,6 +9,8 @@ ansible_python_interpreter: /usr/bin/python3
 lara_git_repo: https://github.com/Nikeda-cafe/laravel11.git
 lara_git_version: main
 
+composer_bin: /usr/bin/composer
+
 laravel_root: /var/www/lara
 laravel_app_name: Laravel
 laravel_app_env: production

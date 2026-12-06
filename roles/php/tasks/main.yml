@@ -29,6 +29,13 @@
   args:
     creates: /usr/local/bin/composer
 
+- name: Expose Composer on default PATH (Ansible uses /usr/bin only)
+  ansible.builtin.file:
+    src: /usr/local/bin/composer
+    dest: /usr/bin/composer
+    state: link
+    force: true
+
 - name: Detect SELinux
   ansible.builtin.import_tasks: selinux.yml
 
