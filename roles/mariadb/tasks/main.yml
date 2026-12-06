@@ -44,8 +44,7 @@
     host: localhost
     password: "{{ vault_db_root_password }}"
     login_unix_socket: /var/lib/mysql/mysql.sock
-    login_user: root
-    login_password: ""
+    check_implicit_admin: true
     state: present
   when: mariadb_root_nopass.rc == 0
   no_log: true
