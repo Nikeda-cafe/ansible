@@ -1,19 +1,6 @@
 ---
-- name: Install EPEL and Remi (PHP 8.2 on Amazon Linux 2)
-  ansible.builtin.yum:
-    name:
-      - https://dl.fedoraproject.org/pub/epel/epel-release-latest-7.noarch.rpm
-      - https://rpms.remirepo.net/enterprise/remi-release-7.rpm
-    state: present
-    disable_gpg_check: true
-
-- name: Install yum-utils
-  ansible.builtin.yum:
-    name: yum-utils
-    state: present
-
-- name: Enable remi-php82
-  ansible.builtin.command: yum-config-manager --enable remi-php82
+- name: Enable PHP 8.2 extras topic
+  ansible.builtin.command: amazon-linux-extras enable php8.2
   changed_when: false
 
 - name: Install PHP 8.2 and extensions

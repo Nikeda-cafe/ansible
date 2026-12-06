@@ -9,5 +9,5 @@ php_packages:
   - php-bcmath
   - php-opcache
   - php-process
-  - php-pecl-redis5
+  - php-pecl-redis
   - php-gd

@@ -66,7 +66,7 @@ ansible/
     ├── mariadb/                # インストール、bind-address、DB とユーザー
     ├── redis/                  # redis6 のインストールと起動
     ├── nginx_laravel/          # nginx.conf と conf.d/laravel.conf
-    ├── php/                    # Remi PHP 8.2、www.conf、Composer
+    ├── php/                    # extras PHP 8.2、www.conf、Composer
     └── laravel_app/            # git clone、composer、.env、migrate
 ```
 
@@ -121,7 +121,7 @@ ansible-playbook playbooks/laravel-deploy.yml --ask-vault-pass
 | `mariadb` | db | Amazon Linux extras の MariaDB 10.5、DB `app` / ユーザー `app` |
 | `redis` | app | Redis 6（127.0.0.1） |
 | `nginx_laravel` | app | nginx（document root は Laravel の `public`） |
-| `php` | app | Remi の PHP 8.2、php-fpm、Composer |
+| `php` | app | amazon-linux-extras の PHP 8.2、php-fpm、Composer |
 | `laravel_app` | app | git clone、`composer install`、`.env`、`migrate` |
 
 ## 再デプロイ
