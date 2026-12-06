@@ -52,11 +52,11 @@ ansible/
 ├── inventories/production/
 │   ├── hosts.ini               # app1 / db1 の IP と ansible_user
 │   └── group_vars/
-│       ├── all.yml             # Git URL、Laravel のパス、DB 名、db_host
-│       ├── app.yml             # app だけの上書き
-│       ├── db.yml              # db だけの上書き
-│       └── all/
-│           └── vault.yml.example   # コピーして vault.yml にし、暗号化する
+│       ├── all/
+│       │   ├── vars.yml            # Git URL、Laravel のパス、DB 名、db_host
+│       │   └── vault.yml.example   # コピーして vault.yml にし、暗号化する
+│       ├── app.yml                 # app だけの上書き
+│       └── db.yml                  # db だけの上書き
 ├── playbooks/
 │   ├── site.yml                # 3 本を順に import
 │   ├── db.yml
@@ -73,7 +73,7 @@ ansible/
 インベントリと変数の対応は次のとおりです。
 
 - `hosts.ini` のグループ名 `app` / `db` が、各プレイブックの `hosts:` と一致する。
-- `group_vars/all.yml` は両方のグループに読まれる。`db_host` は db グループ先頭ホストの `ansible_host` になる。
+- `group_vars/all/vars.yml` は両方のグループに読まれる。`db_host` は db グループ先頭ホストの `ansible_host` になる。
 - `group_vars/all/vault.yml` も全ホストに読まれる。`vault.yml.example` は拡張子が `.yml` ではないので自動では読まれない。
 - 各ロールの `tasks/main.yml` が実処理、`templates/` が配置する設定ファイル、`handlers/` が再起動、`defaults/main.yml` があるロールはその既定値。
 

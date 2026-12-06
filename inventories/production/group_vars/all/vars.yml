@@ -1,6 +1,7 @@
 ---
 # アプリ・DB の両プレイブックから参照する共通値。
-# 秘密情報は group_vars/all/vault.yml（vault.yml.example から作成して ansible-vault encrypt）。
+# 秘密情報は同ディレクトリの vault.yml（vault.yml.example から作成して ansible-vault encrypt）。
+# vault と並べるため all/ 配下に置く（group_vars/all.yml と all/ の併用は環境によっては all.yml が読まれない）。
 
 lara_git_repo: https://github.com/Nikeda-cafe/laravel11.git
 lara_git_version: main
