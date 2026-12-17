@@ -6,19 +6,23 @@
   become: true
 
   tasks:
+    # キャッシュ用に、app 自身の Redis を入れて起動する。
     - name: Install and start Redis
       ansible.builtin.import_role:
         name: redis
 
+    # nginx パッケージを入れ、php-fpm が使う nginx ユーザーを先に作る。設定ファイルはまだ置かない。
     - name: Install nginx (package only)
       ansible.builtin.import_role:
         name: nginx_laravel
         tasks_from: install
 
+    # PHP 8.2、php-fpm、Composer を入れる。php-fpm の実行ユーザーは nginx。
     - name: Install PHP 8.2, php-fpm, and Composer
       ansible.builtin.import_role:
         name: php
 
+    # Laravel の public を document root にした server 設定を置き、nginx を再読み込みできる状態にする。
     - name: Deploy nginx configuration for Laravel
       ansible.builtin.import_role:
         name: nginx_laravel

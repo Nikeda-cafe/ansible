@@ -1,8 +1,10 @@
 ---
+# Amazon Linux 2 で MariaDB 10.5 のパッケージを使えるようにする。
 - name: Enable MariaDB 10.5 extras topic
   ansible.builtin.command: amazon-linux-extras enable mariadb10.5
   changed_when: false
 
+# サーバー本体と、Ansible の MySQL モジュールが使う Python を入れる。
 - name: Install MariaDB server
   ansible.builtin.yum:
     name:
@@ -11,11 +13,13 @@
       - python3-pip
     state: present
 
+# community.mysql が DB 操作に使う PyMySQL を入れる。
 - name: Install PyMySQL for Ansible MySQL modules
   ansible.builtin.pip:
     name: PyMySQL
     executable: pip3
 
+# bind-address などの上書き設定を置く。内容が変わったら MariaDB を再起動する。
 - name: Deploy MariaDB override config
   ansible.builtin.template:
     src: 99-ansible.cnf.j2
@@ -25,12 +29,14 @@
     mode: "0644"
   notify: restart mariadb
 
+# 起動し、再起動後も自動で立ち上がるようにする。
 - name: Enable and start MariaDB
   ansible.builtin.systemd:
     name: mariadb
     enabled: true
     state: started
 
+# root がパスワード無しで入れるか調べる。初回だけ次のタスクでパスワードを設定する。
 - name: Check whether root can log in without a password
   ansible.builtin.command: mysql --protocol=socket -u root -e "SELECT 1"
   register: mariadb_root_nopass
@@ -38,6 +44,7 @@
   failed_when: false
   no_log: true
 
+# パスワードが未設定のときだけ、Vault の root パスワードを設定する。
 - name: Set MariaDB root password on first run
   ansible.builtin.command:
     argv:
@@ -52,6 +59,7 @@
   when: mariadb_root_nopass.rc == 0
   no_log: true
 
+# Laravel が使うデータベースを作る。
 - name: Create application database
   community.mysql.mysql_db:
     name: "{{ mariadb_database }}"
@@ -62,6 +70,7 @@
     login_user: root
     login_password: "{{ vault_db_root_password }}"
 
+# その DB に接続するユーザーを作り、全権限を与える。
 - name: Create application user
   community.mysql.mysql_user:
     name: "{{ mariadb_user }}"
@@ -74,6 +83,7 @@
     login_password: "{{ vault_db_root_password }}"
   no_log: true
 
+# 初期状態の匿名ユーザーを削除する。
 - name: Remove anonymous MariaDB users
   community.mysql.mysql_user:
     name: ""
@@ -83,6 +93,7 @@
     login_user: root
     login_password: "{{ vault_db_root_password }}"
 
+# 初期状態の test データベースを削除する。
 - name: Remove MariaDB test database
   community.mysql.mysql_db:
     name: test

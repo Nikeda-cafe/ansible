@@ -1,13 +1,16 @@
 ---
+# Amazon Linux 2 で nginx のパッケージを使えるようにする。
 - name: Enable nginx1 extras topic
   ansible.builtin.command: amazon-linux-extras enable nginx1
   changed_when: false
 
+# nginx を入れ、あわせて nginx ユーザーを作る。
 - name: Install nginx
   ansible.builtin.yum:
     name: nginx
     state: present
 
+# 起動し、再起動後も自動で立ち上がるようにする。
 - name: Enable and start nginx
   ansible.builtin.systemd:
     name: nginx

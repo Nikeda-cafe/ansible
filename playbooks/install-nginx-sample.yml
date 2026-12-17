@@ -6,21 +6,25 @@
   become: true
 
   tasks:
+    # Amazon Linux 2 の nginx パッケージを使えるようにする。
     - name: Enable nginx in Amazon Linux Extras
       ansible.builtin.command: amazon-linux-extras enable nginx1
       changed_when: false
 
+    # nginx 本体をインストールする。
     - name: Install nginx
       ansible.builtin.yum:
         name: nginx
         state: present
 
+    # 起動し、再起動後も自動で立ち上がるようにする。
     - name: Enable and start nginx
       ansible.builtin.systemd:
         name: nginx
         enabled: true
         state: started
 
+    # 既定のドキュメントルートに、動作確認用の HTML を置く。
     - name: Copy custom nginx index page
       ansible.builtin.copy:
         dest: /usr/share/nginx/html/index.html

@@ -1,5 +1,7 @@
 ---
 # ロールをそのまま使うときは、インストールと設定をまとめて実行する。
 # playbooks/app-stack.yml では順序の都合で install / config を個別に import_role する。
+# パッケージのインストールと nginx ユーザーの作成。
 - ansible.builtin.import_tasks: install.yml
+# Laravel 向けの設定ファイル配置。
 - ansible.builtin.import_tasks: config.yml

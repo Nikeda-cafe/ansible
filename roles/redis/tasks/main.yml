@@ -1,9 +1,11 @@
 ---
+# Amazon Linux 2 の Redis 6 を入れる。既に入っていれば何もしない。
 - name: Install Redis 6
   ansible.builtin.command: amazon-linux-extras install -y redis6
   args:
     creates: /usr/bin/redis-server
 
+# 起動し、再起動後も自動で立ち上がるようにする。
 - name: Enable and start Redis
   ansible.builtin.systemd:
     name: redis

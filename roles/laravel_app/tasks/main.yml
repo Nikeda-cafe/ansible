@@ -1,9 +1,11 @@
 ---
+# リポジトリの取得に使う git を入れる。
 - name: Install git
   ansible.builtin.yum:
     name: git
     state: present
 
+# 配置先ディレクトリを作る。中身の所有者は clone のあとで nginx に変える。
 - name: Ensure Laravel root exists
   ansible.builtin.file:
     path: "{{ laravel_root }}"
@@ -12,10 +14,12 @@
     group: nginx
     mode: "0755"
 
+# root が nginx 所有のディレクトリを git 操作できるようにする。
 - name: Mark Laravel root as a safe Git directory
   ansible.builtin.command: git config --global --add safe.directory {{ laravel_root }}
   changed_when: false
 
+# laravel11 の main を laravel_root に clone する。再実行時は同じブランチを取り込む。
 - name: Clone laravel11
   ansible.builtin.git:
     repo: "{{ lara_git_repo }}"
@@ -24,6 +28,7 @@
     update: true
     force: true
 
+# composer.json の PHP パッケージを入れる。本番では開発用パッケージを除く。
 - name: Install Composer dependencies
   ansible.builtin.command: >
     {{ composer_bin }} install --no-interaction --prefer-dist --optimize-autoloader
@@ -35,6 +40,7 @@
   register: composer_install
   changed_when: "'Nothing to install, update or remove' not in composer_install.stdout"
 
+# PHP の redis 拡張が無いので、Redis へは predis ライブラリで接続する。
 - name: Require predis (Amazon Linux 2 extras has no php-pecl-redis package)
   ansible.builtin.command: "{{ composer_bin }} require predis/predis:^2.2 --no-interaction"
   args:
@@ -49,6 +55,7 @@
 
 # public/build/manifest.json は Git に含まれない。@vite が参照するのでデプロイ時に作る。
 # Amazon Linux 2 は glibc 2.26。NodeSource の Node.js 20 RPM は glibc 2.28 が必要なので使わない。
+# 以前の失敗で NodeSource のリポジトリが残っていれば削除する。
 - name: Remove NodeSource repository from the failed RPM install
   ansible.builtin.file:
     path: "{{ item }}"
@@ -58,17 +65,20 @@
     - /etc/yum.repos.d/nodesource-el7.repo
     - /etc/yum.repos.d/nodesource.repo
 
+# Node.js の tar.xz を展開するために xz を入れる。
 - name: Install xz for the Node.js archive
   ansible.builtin.yum:
     name: xz
     state: present
 
+# glibc 2.17 向けにビルドされた Node.js 20 をダウンロードする。
 - name: Download Node.js 20 built for glibc 2.17
   ansible.builtin.get_url:
     url: https://unofficial-builds.nodejs.org/download/release/v20.19.5/node-v20.19.5-linux-x64-glibc-217.tar.xz
     dest: /tmp/node-v20.19.5-linux-x64-glibc-217.tar.xz
     mode: "0644"
 
+# /usr/local に展開する。既に node があればやり直さない。
 - name: Install Node.js under /usr/local
   ansible.builtin.unarchive:
     src: /tmp/node-v20.19.5-linux-x64-glibc-217.tar.xz
@@ -78,6 +88,7 @@
     extra_opts:
       - --strip-components=1
 
+# Ansible の既定 PATH からも node / npm / npx を呼べるようにする。
 - name: Expose Node.js on the default PATH
   ansible.builtin.file:
     src: "/usr/local/bin/{{ item }}"
@@ -89,21 +100,25 @@
     - npm
     - npx
 
+# package-lock.json どおりにフロントエンドの依存パッケージを入れる。
 - name: Install frontend dependencies
   ansible.builtin.command: npm ci
   args:
     chdir: "{{ laravel_root }}"
 
+# CSS と JavaScript をビルドし、public/build/manifest.json を作る。
 - name: Build Vite assets
   ansible.builtin.command: npm run build
   args:
     chdir: "{{ laravel_root }}"
 
+# 既存の .env があるか調べ、次のタスクで APP_KEY を維持するかどうかを決める。
 - name: Check for an existing .env
   ansible.builtin.stat:
     path: "{{ laravel_root }}/.env"
   register: laravel_env_file
 
+# 再デプロイで APP_KEY が変わらないよう、今の値を読み取る。
 - name: Read existing APP_KEY
   ansible.builtin.shell: awk -F= '/^APP_KEY=/{print substr($0, index($0, "=")+1)}' .env
   args:
@@ -112,6 +127,7 @@
   changed_when: false
   when: laravel_env_file.stat.exists
 
+# DB 接続先やアプリ URL を埋め込んだ .env を書く。APP_KEY は読み取った値を引き継ぐ。
 - name: Write .env
   ansible.builtin.template:
     src: env.j2
@@ -122,6 +138,7 @@
   vars:
     laravel_app_key: "{{ laravel_existing_app_key.stdout | default('') }}"
 
+# APP_KEY が空なら、次のタスクで生成する。
 - name: Check whether APP_KEY is set
   ansible.builtin.command: grep -E '^APP_KEY=.+' .env
   args:
@@ -130,12 +147,14 @@
   changed_when: false
   failed_when: false
 
+# 初回だけアプリケーションキーを生成する。
 - name: Generate APP_KEY
   ansible.builtin.command: php artisan key:generate --force
   args:
     chdir: "{{ laravel_root }}"
   when: laravel_app_key_line.rc != 0
 
+# アプリ一式の所有者を nginx にし、php-fpm から読み書きできるようにする。
 - name: Own the application tree
   ansible.builtin.file:
     path: "{{ laravel_root }}"
@@ -143,6 +162,7 @@
     group: nginx
     recurse: true
 
+# ログ、キャッシュ、セッションファイルを書ける権限にする。
 - name: Make storage and bootstrap/cache writable
   ansible.builtin.file:
     path: "{{ laravel_root }}/{{ item }}"
@@ -155,6 +175,7 @@
     - storage
     - bootstrap/cache
 
+# データベースのマイグレーションを実行する。
 - name: Run database migrations
   ansible.builtin.command: php artisan migrate --force
   args:
@@ -163,6 +184,7 @@
   register: laravel_migrate
   changed_when: "'Nothing to migrate' not in laravel_migrate.stdout"
 
+# laravel_run_seed が true のときだけ初期データを投入する。既定は false。
 - name: Seed the database
   ansible.builtin.command: php artisan db:seed --force
   args:

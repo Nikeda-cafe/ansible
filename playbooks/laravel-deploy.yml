@@ -6,6 +6,7 @@
   become: true
 
   pre_tasks:
+    # .env の DB_PASSWORD に使う値が無ければ、clone より前に止める。
     - name: Require application DB password
       ansible.builtin.assert:
         that:
@@ -17,4 +18,5 @@
           vault_db_app_password を設定してください。
 
   roles:
+    # clone、composer、フロントのビルド、.env、migrate は roles/laravel_app で行う。
     - laravel_app

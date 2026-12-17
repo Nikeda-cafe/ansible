@@ -1,5 +1,8 @@
 ---
 # 後方互換用。新規はリポジトリ直下の site.yml を使ってください。
+# db に MariaDB を入れる。
 - import_playbook: db.yml
+# app に Redis、nginx、PHP を入れる。
 - import_playbook: app-stack.yml
+# app に Laravel を配置する。
 - import_playbook: laravel-deploy.yml

@@ -6,6 +6,7 @@
   become: true
 
   pre_tasks:
+    # パスワード未設定や example の初期値のままなら、MariaDB の作業に入る前に止める。
     - name: Require Vault passwords
       ansible.builtin.assert:
         that:
@@ -20,4 +21,5 @@
           vault.yml.example から作成し、パスワードを設定して ansible-vault encrypt してください。
 
   roles:
+    # インストール、待ち受け設定、DB とユーザー作成は roles/mariadb で行う。
     - mariadb

@@ -1,14 +1,17 @@
 ---
+# Amazon Linux 2 で PHP 8.2 のパッケージを使えるようにする。
 - name: Enable PHP 8.2 extras topic
   ansible.builtin.command: amazon-linux-extras enable php8.2
   changed_when: false
 
+# PHP 本体、php-fpm、Laravel に必要な拡張を入れる。変わったら php-fpm の再起動を予約する。
 - name: Install PHP 8.2 and extensions
   ansible.builtin.yum:
     name: "{{ php_packages }}"
     state: present
   notify: restart php-fpm
 
+# php-fpm を nginx ユーザーで動かし、待ち受けソケットを /run/php-fpm/www.sock にする。
 - name: Deploy php-fpm pool
   ansible.builtin.template:
     src: www.conf.j2
@@ -18,17 +21,20 @@
     mode: "0644"
   notify: restart php-fpm
 
+# Composer のインストーラをダウンロードする。
 - name: Install Composer
   ansible.builtin.get_url:
     url: https://getcomposer.org/installer
     dest: /tmp/composer-setup.php
     mode: "0644"
 
+# Composer 本体を /usr/local/bin/composer に置く。既にあればやり直さない。
 - name: Install Composer binary
   ansible.builtin.command: php /tmp/composer-setup.php --install-dir=/usr/local/bin --filename=composer
   args:
     creates: /usr/local/bin/composer
 
+# Ansible の既定 PATH は /usr/bin までなので、そこからも composer を呼べるようにする。
 - name: Expose Composer on default PATH (Ansible uses /usr/bin only)
   ansible.builtin.file:
     src: /usr/local/bin/composer
@@ -36,12 +42,14 @@
     state: link
     force: true
 
+# SELinux が有効か調べる。無効なら次のタスクはスキップする。
 - name: Detect SELinux mode
   ansible.builtin.command: getenforce
   register: selinux_mode
   changed_when: false
   failed_when: false
 
+# Enforcing のとき、nginx から DB や Redis へ接続できるようにする。
 - name: Allow nginx to connect to the network when SELinux is enforcing
   ansible.builtin.command: setsebool -P {{ item }} 1
   loop:
@@ -50,6 +58,7 @@
   when: selinux_mode.stdout | default('') == 'Enforcing'
   changed_when: true
 
+# 起動し、再起動後も自動で立ち上がるようにする。
 - name: Enable and start php-fpm
   ansible.builtin.systemd:
     name: php-fpm
