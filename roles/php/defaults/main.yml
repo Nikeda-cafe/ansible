@@ -1,12 +1,13 @@
 ---
+# AL2023 のバージョン付きパッケージ。opcache は php8.5-common に含まれる。
 php_packages:
-  - php
-  - php-cli
-  - php-fpm
-  - php-mysqlnd
-  - php-mbstring
-  - php-xml
-  - php-bcmath
-  - php-opcache
-  - php-process
-  - php-gd
+  - php8.5
+  - php8.5-cli
+  - php8.5-fpm
+  - php8.5-mysqlnd
+  - php8.5-mbstring
+  - php8.5-xml
+  - php8.5-bcmath
+  - php8.5-process
+  - php8.5-gd
+  - php8.5-pecl-redis6

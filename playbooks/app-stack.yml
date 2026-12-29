@@ -1,7 +1,7 @@
 ---
 # app サーバーに Redis・nginx・PHP・Composer を入れる。
 # nginx は「パッケージだけ」→ PHP → 「Laravel 用設定」の順（php-fpm を nginx ユーザーで動かすため）。
-- name: Install nginx, PHP 8.2, and Redis
+- name: Install nginx, PHP 8.5, and Redis
   hosts: app
   become: true
 
@@ -17,8 +17,8 @@
         name: nginx_laravel
         tasks_from: install
 
-    # PHP 8.2、php-fpm、Composer を入れる。php-fpm の実行ユーザーは nginx。
-    - name: Install PHP 8.2, php-fpm, and Composer
+    # PHP 8.5、php-fpm、Composer を入れる。php-fpm の実行ユーザーは nginx。
+    - name: Install PHP 8.5, php-fpm, and Composer
       ansible.builtin.import_role:
         name: php
 

@@ -6,7 +6,7 @@
 
 | 項目 | 方針 |
 |------|------|
-| OS | Amazon Linux 2（AMI: `amzn2-ami-hvm-*-x86_64-gp2`） |
+| OS | Amazon Linux 2023（AMI: SSM `al2023-ami-kernel-default-x86_64`） |
 | DB | MariaDB |
 | アプリ | [https://github.com/Nikeda-cafe/laravel11.git](https://github.com/Nikeda-cafe/laravel11.git) の `main` を clone（実装雛形はリポジトリ直下の `playbooks/` と `roles/`） |
 | 既存資産 | 本リポジトリの `install-nginx.yml` をアプリ層用に発展させる |
@@ -14,7 +14,7 @@
 **スコープ内**
 
 - MariaDB のインストール・DB/ユーザー作成
-- アプリサーバーへの PHP 8.2 + Composer + nginx + PHP-FPM
+- アプリサーバーへの PHP 8.5 + Composer + nginx + PHP-FPM
 - lara の clone / 依存関係インストール / `.env` / マイグレーション
 - セキュリティグループ・ファイアウォールの設計指針（Ansible で可能な範囲）
 
@@ -33,7 +33,7 @@
 | ホスト群（案） | 役割 | 主なソフトウェア |
 |----------------|------|------------------|
 | `control`（ローカル / マスター） | プレイブック実行 | Ansible、Git、（任意）lara の `../lara` チェックアウト |
-| `app` | Web + アプリ | nginx、php-fpm 8.2、Composer、Redis（キャッシュ用）、Laravel |
+| `app` | Web + アプリ | nginx、php-fpm 8.5、Composer、Redis 6（キャッシュ用）、Laravel |
 | `db` | データベース | MariaDB |
 
 マスターは **管理用** とし、本番トラフィックは `app` のみで受ける想定。
@@ -153,7 +153,7 @@ DB を先に立ち上げ、`app` から疎通確認後にマイグレーショ�
 
 | # | タスク | 備考 |
 |---|--------|------|
-| 0.1 | `yum install ansible git`（未導入時） | Amazon Linux 2 |
+| 0.1 | `dnf install ansible-core git`（未導入時） | Amazon Linux 2023 |
 | 0.2 | SSH 鍵を `app` / `db` に配布（または EC2 同一キーペア） | `~/.ssh/config` 推奨 |
 | 0.3 | 本リポジトリと `../lara` をマスターに配置 | lara はデプロイ用にリモート URL があればそれを優先 |
 | 0.4 | `ansible -m ping all` で疎通確認 | |
@@ -162,35 +162,35 @@ DB を先に立ち上げ、`app` から疎通確認後にマイグレーショ�
 
 | # | タスク | 実装メモ |
 |---|--------|----------|
-| 1.1 | MariaDB パッケージインストール | AL2: `yum install mariadb-server` |
+| 1.1 | MariaDB パッケージインストール | AL2023: `dnf install mariadb105-server`（サービス名は `mariadb`） |
 | 1.2 | `mariadb` サービス有効化・起動 | `systemd` |
 | 1.3 | root パスワード / セキュアインストール | Ansible Vault で `db_root_password` |
 | 1.4 | DB `app`、ユーザー `app`、権限付与 | lara `.env.example` に合わせる |
 | 1.5 | `bind-address` とファイアウォール | app サブネット / セキュリティグループのみ 3306 許可 |
 
-**Ansible モジュール案**: `ansible.builtin.yum`, `ansible.builtin.systemd`, `community.mysql.mysql_db`, `community.mysql.mysql_user`（`community.mysql` コレクション要インストール）。
+**Ansible モジュール案**: `ansible.builtin.dnf`, `ansible.builtin.systemd`, `community.mysql.mysql_db`, `community.mysql.mysql_user`（`community.mysql` コレクション要インストール）。AL2023 の Python は externally managed なので PyMySQL は `pip install --break-system-packages`。
 
 ### Phase 2: アプリサーバー（`app`）— ランタイム
 
-#### 2.A PHP 8.2（必須: lara は ^8.2）
+#### 2.A PHP 8.5（lara は ^8.2。AL2023 の `php8.5` を使う）
 
-Amazon Linux 2 標準の PHP は古いことが多い。**Remi リポジトリ**等で PHP 8.2 を導入する想定を計画に含める。
+Amazon Linux 2023 には `amazon-linux-extras` がない。PHP は dnf の `php8.5` 系を入れる。
 
 | # | タスク | 備考 |
 |---|--------|------|
-| 2.1 | Remi 有効化 + `php82-php-fpm`, `php82-php-cli`, 拡張 | `mbstring`, `xml`, `pdo`, `mysqlnd`, `bcmath`, `tokenizer`, `ctype`, `json`, `fileinfo`, `openssl` |
+| 2.1 | `php8.5`、`php8.5-fpm`、`php8.5-cli`、拡張 | `mbstring`, `xml`, `mysqlnd`, `bcmath`, `gd`, `process`。opcache は `php8.5-common`。Redis は `php8.5-pecl-redis6` |
 | 2.2 | Composer グローバルインストール | `/usr/local/bin/composer` |
-| 2.3 | nginx（既存 `install-nginx.yml` をベース） | `amazon-linux-extras enable nginx1` は AL2 で利用可 |
+| 2.3 | nginx（既存 `install-nginx.yml` をベース） | AL2023 は `dnf install nginx`。extras は使わない |
 | 2.4 | nginx バーチャルホスト | `root` = `{{ laravel_root }}/public`、`fastcgi_pass` unix socket または 127.0.0.1:9000 |
 | 2.5 | php-fpm プールユーザーと `laravel_root` の所有者整合 | 通常 `nginx` または専用 `laravel` ユーザー |
-| 2.6 | Redis | `yum install redis` + `systemd`、`.env` の `REDIS_HOST=127.0.0.1` |
+| 2.6 | Redis | `dnf install redis6`。サービス名は `redis6`。`.env` の `REDIS_HOST=127.0.0.1`、`REDIS_CLIENT=phpredis` |
 
 #### 2.B セキュリティ・FW
 
 | # | タスク |
 |---|--------|
 | 2.7 | `firewalld` 未使用時は SG のみでよい（AWS では SG が主） |
-| 2.8 | SELinux: `httpd_can_network_connect` / `chcon` が必要な場合あり（AL2） |
+| 2.8 | SELinux: Enforcing のとき `httpd_can_network_connect` が必要な場合あり（AL2023 既定は Permissive） |
 
 ### Phase 3: Laravel デプロイ（`app`）
 
@@ -291,7 +291,7 @@ Vault ファイル例: `inventories/production/group_vars/vault.yml`（`ansible-
 
 | リスク | 対策 |
 |--------|------|
-| AL2 で PHP 8.2 が標準 yum にない | Remi 手順をロール `php` に固定化し、ドキュメントにバージョン pin |
+| AL2023 で PHP のパッケージ名がバージョン付き | `php8.5-*` をロール `php` に固定する。`amazon-linux-extras` は使わない |
 | MariaDB への外部暴露 | SG で app のみ。可能なら DB はプライベートサブネットのみ |
 | lara の Redis 依存 | app に Redis を同居、または `CACHE_STORE` を変更 |
 | `migrate` 失敗 | DB フェーズ完了・疎通テストタスクを `laravel-deploy` の前に挿入 |
@@ -304,7 +304,7 @@ Vault ファイル例: `inventories/production/group_vars/vault.yml`（`ansible-
 - [x] `ansible.cfg` / `inventories/production/hosts.ini`
 - [x] `community.mysql` コレクション（`requirements.yml`）
 - [x] ロール `mariadb`
-- [x] ロール `php`（PHP 8.2 + fpm + 拡張）
+- [x] ロール `php`（PHP 8.5 + fpm + 拡張）
 - [x] ロール `nginx_laravel`（既存 nginx タスクの移植）
 - [x] ロール `redis`
 - [x] ロール `laravel_app`（git / composer / env / artisan / permissions）
@@ -336,7 +336,7 @@ ansible-playbook -i inventories/production/hosts.ini playbooks/laravel-deploy.ym
 - lara: `composer.json`（PHP ^8.2 / Laravel ^11.31）
 - lara: `.env.example`（DB / Session / Cache）
 - lara: `docker/nginx/default.conf`（nginx 設定のベース）
-- 本リポジトリ: `install-nginx.yml`（Amazon Linux Extras nginx）
+- 本リポジトリ: `install-nginx.yml`（AL2023 の dnf nginx）
 
 ---
 

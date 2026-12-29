@@ -1,12 +1,8 @@
 ---
-# Amazon Linux 2 で nginx のパッケージを使えるようにする。
-- name: Enable nginx1 extras topic
-  ansible.builtin.command: amazon-linux-extras enable nginx1
-  changed_when: false
-
+# Amazon Linux 2023 の nginx は dnf の標準パッケージ。extras の有効化は不要。
 # nginx を入れ、あわせて nginx ユーザーを作る。
 - name: Install nginx
-  ansible.builtin.yum:
+  ansible.builtin.dnf:
     name: nginx
     state: present
 

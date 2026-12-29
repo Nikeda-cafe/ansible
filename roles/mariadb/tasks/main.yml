@@ -1,23 +1,21 @@
 ---
-# Amazon Linux 2 で MariaDB 10.5 のパッケージを使えるようにする。
-- name: Enable MariaDB 10.5 extras topic
-  ansible.builtin.command: amazon-linux-extras enable mariadb10.5
-  changed_when: false
-
-# サーバー本体と、Ansible の MySQL モジュールが使う Python を入れる。
+# Amazon Linux 2023 には amazon-linux-extras がない。MariaDB 10.5 は mariadb105-server。
+# サービス名は mariadb のまま。クライアントは依存関係で入る。
 - name: Install MariaDB server
-  ansible.builtin.yum:
+  ansible.builtin.dnf:
     name:
-      - mariadb-server
+      - mariadb105-server
       - python3
       - python3-pip
     state: present
 
 # community.mysql が DB 操作に使う PyMySQL を入れる。
+# AL2023 の Python は externally managed で、リポジトリに PyMySQL パッケージはない。
 - name: Install PyMySQL for Ansible MySQL modules
   ansible.builtin.pip:
     name: PyMySQL
     executable: pip3
+    extra_args: --break-system-packages
 
 # bind-address などの上書き設定を置く。内容が変わったら MariaDB を再起動する。
 - name: Deploy MariaDB override config

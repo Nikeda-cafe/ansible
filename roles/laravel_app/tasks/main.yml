@@ -1,7 +1,7 @@
 ---
 # リポジトリの取得に使う git を入れる。
 - name: Install git
-  ansible.builtin.yum:
+  ansible.builtin.dnf:
     name: git
     state: present
 
@@ -40,65 +40,25 @@
   register: composer_install
   changed_when: "'Nothing to install, update or remove' not in composer_install.stdout"
 
-# PHP の redis 拡張が無いので、Redis へは predis ライブラリで接続する。
-- name: Require predis (Amazon Linux 2 extras has no php-pecl-redis package)
-  ansible.builtin.command: "{{ composer_bin }} require predis/predis:^2.2 --no-interaction"
-  args:
-    chdir: "{{ laravel_root }}"
-  environment:
-    COMPOSER_ALLOW_SUPERUSER: "1"
-  register: composer_predis
-  changed_when: >-
-    composer_predis.rc == 0
-    and 'Nothing to modify' not in (composer_predis.stdout | default(''))
-    and 'is already present' not in (composer_predis.stdout | default(''))
-
 # public/build/manifest.json は Git に含まれない。@vite が参照するのでデプロイ時に作る。
-# Amazon Linux 2 は glibc 2.26。NodeSource の Node.js 20 RPM は glibc 2.28 が必要なので使わない。
-# 以前の失敗で NodeSource のリポジトリが残っていれば削除する。
-- name: Remove NodeSource repository from the failed RPM install
-  ansible.builtin.file:
-    path: "{{ item }}"
-    state: absent
-  loop:
-    - /etc/yum.repos.d/nodesource-nodejs.repo
-    - /etc/yum.repos.d/nodesource-el7.repo
-    - /etc/yum.repos.d/nodesource.repo
-
-# Node.js の tar.xz を展開するために xz を入れる。
-- name: Install xz for the Node.js archive
-  ansible.builtin.yum:
-    name: xz
+# AL2023 の nodejs20 は /usr/bin/node-20 を置く。alternatives が無い場合に備え /usr/bin/node へリンクする。
+- name: Install Node.js 20
+  ansible.builtin.dnf:
+    name:
+      - nodejs20
+      - nodejs20-npm
     state: present
 
-# glibc 2.17 向けにビルドされた Node.js 20 をダウンロードする。
-- name: Download Node.js 20 built for glibc 2.17
-  ansible.builtin.get_url:
-    url: https://unofficial-builds.nodejs.org/download/release/v20.19.5/node-v20.19.5-linux-x64-glibc-217.tar.xz
-    dest: /tmp/node-v20.19.5-linux-x64-glibc-217.tar.xz
-    mode: "0644"
-
-# /usr/local に展開する。既に node があればやり直さない。
-- name: Install Node.js under /usr/local
-  ansible.builtin.unarchive:
-    src: /tmp/node-v20.19.5-linux-x64-glibc-217.tar.xz
-    dest: /usr/local
-    remote_src: true
-    creates: /usr/local/bin/node
-    extra_opts:
-      - --strip-components=1
-
-# Ansible の既定 PATH からも node / npm / npx を呼べるようにする。
-- name: Expose Node.js on the default PATH
+- name: Expose Node.js 20 on the default PATH
   ansible.builtin.file:
-    src: "/usr/local/bin/{{ item }}"
-    dest: "/usr/bin/{{ item }}"
+    src: "/usr/bin/{{ item.src }}"
+    dest: "/usr/bin/{{ item.dest }}"
     state: link
     force: true
   loop:
-    - node
-    - npm
-    - npx
+    - { src: node-20, dest: node }
+    - { src: npm-20, dest: npm }
+    - { src: npx-20, dest: npx }
 
 # package-lock.json どおりにフロントエンドの依存パッケージを入れる。
 - name: Install frontend dependencies

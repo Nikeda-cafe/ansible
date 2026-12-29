@@ -1,5 +1,5 @@
 ---
-# Amazon Linux 2 は既定が Python 2.7 のため、モジュール実行は 3 に固定する。
+# community.mysql などのモジュール実行を Python 3 に固定する。AL2023 に Python 2 はない。
 ansible_python_interpreter: /usr/bin/python3
 
 # アプリ・DB の両プレイブックから参照する共通値。

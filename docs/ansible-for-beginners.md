@@ -75,7 +75,7 @@ import_role: nginx_laravel の config   # Laravel 用 nginx 設定
 | `mariadb` | db | MariaDB インストール、DB `app`、ユーザー `app` |
 | `redis` | app | Redis 6 |
 | `nginx_laravel` | app | nginx 本体と `conf.d/laravel.conf` |
-| `php` | app | PHP 8.2、php-fpm、Composer |
+| `php` | app | PHP 8.5、php-fpm、Composer |
 | `laravel_app` | app | git clone、composer、`.env`、migrate |
 
 各ロールは `tasks/main.yml` から読むと一本道です。`nginx_laravel` だけ `install.yml` / `config.yml` に分かれており、`app-stack.yml` から順序を制御します。

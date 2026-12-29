@@ -1,12 +1,8 @@
 ---
-# Amazon Linux 2 で PHP 8.2 のパッケージを使えるようにする。
-- name: Enable PHP 8.2 extras topic
-  ansible.builtin.command: amazon-linux-extras enable php8.2
-  changed_when: false
-
+# Amazon Linux 2023 には amazon-linux-extras がない。PHP 8.5 は dnf の php8.5 系を使う。
 # PHP 本体、php-fpm、Laravel に必要な拡張を入れる。変わったら php-fpm の再起動を予約する。
-- name: Install PHP 8.2 and extensions
-  ansible.builtin.yum:
+- name: Install PHP 8.5 and extensions
+  ansible.builtin.dnf:
     name: "{{ php_packages }}"
     state: present
   notify: restart php-fpm

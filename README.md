@@ -1,6 +1,6 @@
 # Ansible で Laravel 11 を EC2 に載せる雛形
 
-Amazon Linux 2 の 3 台構成（Ansible マスター / アプリ / MariaDB）向けです。アプリは [laravel11](https://github.com/Nikeda-cafe/laravel11.git) の `main` を clone します。
+Amazon Linux 2023 の 3 台構成（Ansible マスター / アプリ / MariaDB）向けです。アプリは [laravel11](https://github.com/Nikeda-cafe/laravel11.git) の `main` を clone します。
 
 **Ansible が初めての方** → [docs/ansible-for-beginners.md](docs/ansible-for-beginners.md) から読むと、このリポジトリの地図がつかめます。
 
@@ -23,7 +23,7 @@ Ansible はマスター上だけで動き、SSH で app と db に処理を送�
 | マシン | インベントリ | 載せるもの |
 |--------|----------------|------------|
 | Ansible マスター | インベントリには入れない | このリポジトリ、SSH 鍵、Ansible |
-| アプリケーション | グループ `app`（`app1`） | nginx、PHP 8.2（php-fpm）、Composer、Redis、Laravel |
+| アプリケーション | グループ `app`（`app1`） | nginx、PHP 8.5（php-fpm）、Composer、Redis 6、Laravel |
 | データベース | グループ `db`（`db1`） | MariaDB 10.5。DB 名 `app`、ユーザー `app` |
 
 リクエストの処理は次のとおりです。
@@ -119,10 +119,10 @@ ansible-playbook playbooks/laravel-deploy.yml --ask-vault-pass
 
 | ロール | 対象 | 内容 |
 |--------|------|------|
-| `mariadb` | db | Amazon Linux extras の MariaDB 10.5、DB `app` / ユーザー `app` |
-| `redis` | app | Redis 6（127.0.0.1） |
+| `mariadb` | db | dnf の `mariadb105-server`（MariaDB 10.5）、DB `app` / ユーザー `app` |
+| `redis` | app | Redis 6（サービス名 `redis6`、127.0.0.1:6379） |
 | `nginx_laravel` | app | nginx（document root は Laravel の `public`） |
-| `php` | app | amazon-linux-extras の PHP 8.2、php-fpm、Composer |
+| `php` | app | dnf の PHP 8.5、php-fpm、php8.5-pecl-redis6、Composer |
 | `laravel_app` | app | git clone、`composer install`、`npm run build`、`.env`、`migrate` |
 
 ## 再デプロイ

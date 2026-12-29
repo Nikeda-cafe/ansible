@@ -6,14 +6,9 @@
   become: true
 
   tasks:
-    # Amazon Linux 2 の nginx パッケージを使えるようにする。
-    - name: Enable nginx in Amazon Linux Extras
-      ansible.builtin.command: amazon-linux-extras enable nginx1
-      changed_when: false
-
-    # nginx 本体をインストールする。
+    # Amazon Linux 2023 の nginx は dnf の標準パッケージ。
     - name: Install nginx
-      ansible.builtin.yum:
+      ansible.builtin.dnf:
         name: nginx
         state: present
 

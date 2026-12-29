@@ -2,7 +2,7 @@
 
 ## プロジェクト概要
 
-このリポジトリは、AnsibleでAmazon Linux 2上にLaravel 11の実行環境を構築・デプロイするためのものです。AnsibleマスターからSSH経由でappホストとdbホストを管理します。全体の構成や利用者向けの手順は`README.md`、Ansibleの構成を読み解く説明は`docs/ansible-for-beginners.md`を参照してください。
+このリポジトリは、AnsibleでAmazon Linux 2023上にLaravel 11の実行環境を構築・デプロイするためのものです。AnsibleマスターからSSH経由でappホストとdbホストを管理します。全体の構成や利用者向けの手順は`README.md`、Ansibleの構成を読み解く説明は`docs/ansible-for-beginners.md`を参照してください。
 
 ## 構成と実行順序
 
