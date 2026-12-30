@@ -9,13 +9,12 @@
       - python3-pip
     state: present
 
-# community.mysql が DB 操作に使う PyMySQL を入れる。
-# AL2023 の Python は externally managed で、リポジトリに PyMySQL パッケージはない。
+# システム Python を変更せず、DB 操作用の仮想環境に PyMySQL を入れる。
 - name: Install PyMySQL for Ansible MySQL modules
   ansible.builtin.pip:
     name: PyMySQL
-    executable: pip3
-    extra_args: --break-system-packages
+    virtualenv: /opt/ansible-mariadb-venv
+    virtualenv_command: /usr/bin/python3 -m venv
 
 # bind-address などの上書き設定を置く。内容が変わったら MariaDB を再起動する。
 - name: Deploy MariaDB override config
@@ -59,6 +58,8 @@
 
 # Laravel が使うデータベースを作る。
 - name: Create application database
+  vars:
+    ansible_python_interpreter: /opt/ansible-mariadb-venv/bin/python
   community.mysql.mysql_db:
     name: "{{ mariadb_database }}"
     encoding: utf8mb4
@@ -70,6 +71,8 @@
 
 # その DB に接続するユーザーを作り、全権限を与える。
 - name: Create application user
+  vars:
+    ansible_python_interpreter: /opt/ansible-mariadb-venv/bin/python
   community.mysql.mysql_user:
     name: "{{ mariadb_user }}"
     password: "{{ vault_db_app_password }}"
@@ -83,6 +86,8 @@
 
 # 初期状態の匿名ユーザーを削除する。
 - name: Remove anonymous MariaDB users
+  vars:
+    ansible_python_interpreter: /opt/ansible-mariadb-venv/bin/python
   community.mysql.mysql_user:
     name: ""
     host_all: true
@@ -93,6 +98,8 @@
 
 # 初期状態の test データベースを削除する。
 - name: Remove MariaDB test database
+  vars:
+    ansible_python_interpreter: /opt/ansible-mariadb-venv/bin/python
   community.mysql.mysql_db:
     name: test
     state: absent

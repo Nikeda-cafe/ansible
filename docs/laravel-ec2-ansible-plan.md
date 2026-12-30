@@ -168,7 +168,7 @@ DB を先に立ち上げ、`app` から疎通確認後にマイグレーショ�
 | 1.4 | DB `app`、ユーザー `app`、権限付与 | lara `.env.example` に合わせる |
 | 1.5 | `bind-address` とファイアウォール | app サブネット / セキュリティグループのみ 3306 許可 |
 
-**Ansible モジュール案**: `ansible.builtin.dnf`, `ansible.builtin.systemd`, `community.mysql.mysql_db`, `community.mysql.mysql_user`（`community.mysql` コレクション要インストール）。AL2023 の Python は externally managed なので PyMySQL は `pip install --break-system-packages`。
+**Ansible モジュール案**: `ansible.builtin.dnf`, `ansible.builtin.systemd`, `community.mysql.mysql_db`, `community.mysql.mysql_user`（`community.mysql` コレクション要インストール）。PyMySQL は DB ホストの `/opt/ansible-mariadb-venv` にインストールし、DB 操作用モジュールだけでその Python を使用する。
 
 ### Phase 2: アプリサーバー（`app`）— ランタイム
 

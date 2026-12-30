@@ -125,6 +125,8 @@ ansible-playbook playbooks/laravel-deploy.yml --ask-vault-pass
 | `php` | app | dnf の PHP 8.5、php-fpm、php8.5-pecl-redis6、Composer |
 | `laravel_app` | app | git clone、`composer install`、`npm run build`、`.env`、`migrate` |
 
+DB ホストでは、Ansible の DB 操作用に `/opt/ansible-mariadb-venv` を作成し、PyMySQL をインストールします。DB ホストから Python パッケージの取得先への接続が必要です。
+
 ## 再デプロイ
 
 `laravel-deploy.yml` を再実行すると `git` が `main` を取り込み、`composer install` と `migrate` をやり直します。`.env` は毎回テンプレートで上書きしますが、既存の `APP_KEY` は維持します。DB パスワードを Vault で変えたあとはこのプレイブックを流すと `.env` に反映されます。
